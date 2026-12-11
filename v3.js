@@ -64,6 +64,49 @@ $$('[data-video]').forEach(b => b.addEventListener('click', () => {
 }));
 if (vm) { $('button', vm).addEventListener('click', closeVid); vm.addEventListener('click', e => { if (e.target === vm) closeVid(); }); }
 
+/* report bank filter */
+const rb = $('#rbank');
+if (rb) $$('[data-rf]').forEach(b => b.addEventListener('click', () => { $$('[data-rf]').forEach(x => x.classList.toggle('on', x === b)); $$('.rbk', rb).forEach(c => { c.hidden = b.dataset.rf !== 'all' && c.dataset.k !== b.dataset.rf; }); }));
+
+/* Report bank: details form first (once per browser), then the full list opens on the page; reports open in an on-page viewer */
+(() => {
+  const bank = $('#rbank'); if (!bank) return;
+  const gate = $('.rg'), f = $('.rgf'), sub = f && $('[type=submit]', f), vw = $('.rvw');
+  const KEY = 'pc_reports_access';
+  const has = () => { try { return localStorage.getItem(KEY) === '1'; } catch (x) { return false; } };
+  const lock = on => document.documentElement.classList.toggle('wl-lock', on);
+  const step = ok => { $$('.wl-st', gate).forEach(s => s.classList.toggle('on', s.classList.contains('rg-ok') === ok)); };
+  const openGate = () => { step(false); gate.classList.add('on'); gate.setAttribute('aria-hidden', 'false'); lock(true); setTimeout(() => $('input', f).focus({ preventScroll: true }), 300); };
+  const closeGate = () => { gate.classList.remove('on'); gate.setAttribute('aria-hidden', 'true'); lock(false); };
+  const reveal = () => { bank.hidden = false; const m = $('#rb-more'); if (m) m.parentElement.remove(); bank.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const view = b => {
+    const id = b.dataset.rep, n = +b.dataset.pages;
+    $('.rvw-bar b', vw).textContent = $('b', b).textContent;
+    $('.rvw-pages', vw).innerHTML = Array.from({ length: n }, (_, i) => '<img src="/assets/reports/' + id + '/p' + (i + 1) + '.jpg" alt="Page ' + (i + 1) + '">').join('');
+    $('.rvw-pages', vw).scrollTop = 0;
+    vw.classList.add('on'); vw.setAttribute('aria-hidden', 'false'); lock(true);
+  };
+  const closeView = () => { vw.classList.remove('on'); vw.setAttribute('aria-hidden', 'true'); lock(false); };
+  $$('[data-rb-open]').forEach(b => b.addEventListener('click', () => { if (has()) reveal(); else openGate(); }));
+  bank.addEventListener('click', e => { const b = e.target.closest('.rbk'); if (!b) return; if (has()) view(b); else openGate(); });
+  const valid = () => !!f.name.value.trim() && /^\S+@\S+\.\S+$/.test(f.email.value) && f.phone.value.replace(/\D/g, '').length >= 10;
+  f.addEventListener('input', () => { sub.disabled = !valid(); });
+  f.addEventListener('submit', e => {
+    e.preventDefault(); if (!valid()) return;
+    const d = Object.fromEntries(new FormData(f));
+    const row = { role: d.role, name: d.name.slice(0, 80), number: '+91 ' + d.phone, topic: ['Report access', d.email].join(' · '), page: location.hostname + location.pathname };
+    try { fetch(PC_SHEET_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(row) }).catch(() => {}); } catch (x) {}
+    try { localStorage.setItem(KEY, '1'); } catch (x) {}
+    step(true);
+  });
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-rg-go]')) { closeGate(); reveal(); return; }
+    if (e.target.closest('[data-rg-x]')) { const ok = $('.rg-ok', gate).classList.contains('on'); closeGate(); if (ok) reveal(); }
+    if (e.target.closest('[data-rvw-x]') || e.target === vw) closeView();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeGate(); closeView(); } });
+})();
+
 /* story filters + load more */
 const sg = $('#stories-grid');
 if (sg) {
@@ -122,14 +165,93 @@ if (ask) {
   ask.addEventListener('submit', e => { e.preventDefault(); try { sessionStorage.setItem('kru_ask', ta.value.trim()); } catch (x) {} location.href = ask.getAttribute('action'); });
 }
 
+const PC_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxKrHTl3pDPZwBhFLbrFvARP-10PgIYSAayVOHdaK-twtHeCE047bX54yzx-e024g/exec'; window.PC_SHEET_URL = PC_SHEET_URL;
+/* Neko-style: thin bar on top + "Join the waitlist" opens a stepped side panel */
+(() => {
+  const HI = document.documentElement.lang === 'hi', onWL = /\/waitlist/.test(location.pathname), P = HI ? '/hi' : '';
+  const t = HI ? { bar: '<b>KRU by PlayCortex</b> जल्द आ रहा है।', join: 'वेटलिस्ट से जुड़ें', back: 'पीछे', close: 'बंद करें',
+      meta: 'जल्द आ रहा है <i>|</i> WhatsApp और iMessage पर',
+      lead: 'खेल में आपका रोज़ का साथी। शरीर, मन और खाने के लिए AI और असली एक्सपर्ट्स, एक ही चैट में।',
+      s2t: 'आपके बारे में', s2h: 'आप कौन हैं?', s2p: 'वह चुनें जो आपके बारे में सबसे सही हो।',
+      roles: [['An athlete', 'एथलीट', 'मैं खुद खेलता/खेलती हूँ', 'trophy'], ['A parent or guardian', 'पेरेंट या अभिभावक', 'मेरा बच्चा खेलता है', 'calm'], ['A coach', 'कोच', 'मैं एथलीटों को ट्रेन करता/करती हूँ', 'checklist'], ['An academy or team', 'अकादमी या टीम', 'हमारे पास कई एथलीट हैं', 'podium']],
+      s3t: 'संपर्क जानकारी', s3h: 'अपनी जानकारी दें', s3p: 'आपकी बारी आने पर हम आपसे संपर्क करेंगे।',
+      fn: 'पहला नाम', ln: 'उपनाम', em: 'ईमेल', ph: 'WhatsApp नंबर', sp: 'खेल', city: 'आपका शहर', heard: 'आपने हमारे बारे में कहाँ सुना?', pick: 'चुनें',
+      hear: ['Instagram', 'LinkedIn', 'किसी दोस्त से', 'मेरे कोच या अकादमी से', 'कहीं और'],
+      legal: 'आगे बढ़कर आप हमारी <a href="' + P + '/privacy">प्राइवेसी पॉलिसी</a> और <a href="' + P + '/terms">शर्तों</a> से सहमत होते हैं। अगर आपकी उम्र 18 से कम है, तो माता-पिता या अभिभावक की सहमति ज़रूरी है।',
+      go: 'आगे बढ़ें', ok: 'आप लिस्ट में हैं।', okp: 'हम छोटे ग्रुप्स में जोड़ते हैं, और आपकी बारी आने पर WhatsApp या ईमेल पर संपर्क करेंगे।', done: 'हो गया' }
+    : { bar: '<b>KRU by PlayCortex</b> is coming soon.', join: 'Join the waitlist', back: 'Back', close: 'Close',
+      meta: 'Coming soon <i>|</i> WhatsApp and iMessage',
+      lead: 'Your everyday companion for sport. AI and real experts for body, mind and nutrition, in one chat.',
+      s2t: 'About you', s2h: 'Who are you?', s2p: 'Pick the one that fits you best.',
+      roles: [['An athlete', 'An athlete', 'I play the sport myself', 'trophy'], ['A parent or guardian', 'A parent or guardian', 'My child plays a sport', 'calm'], ['A coach', 'A coach', 'I train athletes', 'checklist'], ['An academy or team', 'An academy or team', 'We have many athletes', 'podium']],
+      s3t: 'Contact details', s3h: 'Add your contact details', s3p: 'We will contact you when it is your turn.',
+      fn: 'First name', ln: 'Last name', em: 'Email', ph: 'WhatsApp number', sp: 'Sport', city: 'Your city', heard: 'How did you hear about us?', pick: 'Click to select',
+      hear: ['Instagram', 'LinkedIn', 'A friend', 'My coach or academy', 'Somewhere else'],
+      legal: 'By continuing you agree to our <a href="' + P + '/privacy">privacy policy</a> and <a href="' + P + '/terms">terms</a>. If you are under 18, a parent or guardian must agree first.',
+      go: 'Continue', ok: "You're on the list.", okp: 'We onboard in small groups and will reach out on WhatsApp or email when it is your turn.', done: 'Done' };
+  const bar = document.createElement('div'); bar.className = 'abar';
+  bar.innerHTML = '<div class="w abar-in"><span>' + t.bar + '</span><a href="' + P + '/waitlist">' + t.join + '</a></div>';
+  document.body.prepend(bar);
+  if (onWL) return;
+  const arrow = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10h12M11 5l5 5-5 5"/></svg>';
+  const backI = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>';
+  const fld = (n, l, ty, req, ac) => '<label class="wf"><input name="' + n + '" type="' + ty + '" placeholder=" "' + (req ? ' required' : '') + (ac ? ' autocomplete="' + ac + '"' : '') + '><span>' + l + '</span></label>';
+  const wl = document.createElement('div'); wl.className = 'wl'; wl.setAttribute('aria-hidden', 'true');
+  wl.innerHTML = '<div class="wl-bg" data-wl-x></div><aside class="wl-p" role="dialog" aria-modal="true" aria-label="' + t.join + '">'
+   + '<section class="wl-st on" data-st="1">'
+   + '<div class="wl-hero"><div class="wl-bar"><button type="button" class="wl-ic" data-wl-x aria-label="' + t.close + '">×</button><span>' + t.join + '</span></div></div>'
+   + '<div class="wl-b"><h2>KRU</h2><p class="wl-meta">' + t.meta + '</p><p class="wl-l">' + t.lead + '</p></div>'
+   + '<div class="wl-f"><button type="button" class="wl-go" data-go="2">' + t.join + ' ' + arrow + '</button></div></section>'
+   + '<section class="wl-st" data-st="2">'
+   + '<div class="wl-bar"><button type="button" class="wl-ic" data-go="1" aria-label="' + t.back + '">' + backI + '</button><span>' + t.s2t + '</span></div>'
+   + '<div class="wl-b"><h2>' + t.s2h + '</h2><p class="wl-l">' + t.s2p + '</p><div class="wl-rows">'
+   + t.roles.map(r => '<button type="button" class="wl-row" data-role="' + r[0] + '"><span><b>' + r[1] + '</b></span>' + arrow + '</button>').join('')
+   + '</div></div></section>'
+   + '<section class="wl-st" data-st="3">'
+   + '<div class="wl-bar"><button type="button" class="wl-ic" data-go="2" aria-label="' + t.back + '">' + backI + '</button><span>' + t.s3t + '</span></div>'
+   + '<form class="wlf" novalidate><div class="wl-b"><h2>' + t.s3h + '</h2><p class="wl-l">' + t.s3p + '</p>'
+   + fld('first', t.fn, 'text', true, 'given-name') + fld('last', t.ln, 'text', false, 'family-name') + fld('email', t.em, 'email', true, 'email')
+   + '<label class="wf wf-ph"><em>+91</em><input name="phone" type="tel" placeholder=" " required autocomplete="tel-national"><span>' + t.ph + '</span></label>'
+   + fld('sport', t.sp, 'text', false, '') + fld('city', t.city, 'text', false, 'address-level2')
+   + '<label class="wf-sel"><small>' + t.heard + '</small><select name="heard"><option value="">' + t.pick + '</option>' + t.hear.map(h => '<option>' + h + '</option>').join('') + '</select></label>'
+   + '<p class="wl-legal">' + t.legal + '</p></div>'
+   + '<div class="wl-f"><button type="submit" class="wl-go" disabled>' + t.go + ' ' + arrow + '</button></div></form></section>'
+   + '<section class="wl-st" data-st="4">'
+   + '<div class="wl-bar"><button type="button" class="wl-ic" data-wl-x aria-label="' + t.close + '">×</button><span></span></div>'
+   + '<div class="wl-b wl-ok"><img src="/assets/kru/orbs/celebrate.webp" alt=""><h2>' + t.ok + '</h2><p class="wl-l">' + t.okp + '</p></div>'
+   + '<div class="wl-f"><button type="button" class="wl-go" data-wl-x>' + t.done + '</button></div></section></aside>';
+  document.body.appendChild(wl);
+  const p = $('.wl-p', wl), f = $('.wlf', wl), sub = $('[type=submit]', f); let role = '';
+  const go = n => { $$('.wl-st', wl).forEach(s => s.classList.toggle('on', s.dataset.st == n)); p.scrollTop = 0; if (n == 3) setTimeout(() => $('input', f).focus({ preventScroll: true }), 300); };
+  const valid = () => !!f.first.value.trim() && /^\S+@\S+\.\S+$/.test(f.email.value) && f.phone.value.replace(/\D/g, '').length >= 10;
+  f.addEventListener('input', () => { sub.disabled = !valid(); });
+  const open = () => { go(1); wl.classList.add('on'); wl.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('wl-lock'); };
+  const close = () => { wl.classList.remove('on'); wl.setAttribute('aria-hidden', 'true'); document.documentElement.classList.remove('wl-lock'); };
+  $$('.wl-row', wl).forEach(b => b.addEventListener('click', () => { role = b.dataset.role; go(3); }));
+  f.addEventListener('submit', e => {
+    e.preventDefault(); if (!valid()) return;
+    const d = Object.fromEntries(new FormData(f));
+    const row = { role: role, name: [d.first, d.last].filter(Boolean).join(' ').slice(0, 80), number: '+91 ' + d.phone,
+      topic: ['PlayCortex waitlist', d.email, d.sport && 'Sport: ' + d.sport, d.city && 'City: ' + d.city, d.heard && 'Heard via: ' + d.heard].filter(Boolean).join(' · '),
+      page: location.hostname + location.pathname };
+    try { fetch(PC_SHEET_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(row) }).catch(() => {}); } catch (x) {}
+    f.reset(); sub.disabled = true; go(4);
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (a && /^\/(hi\/)?waitlist\/?$/.test(a.getAttribute('href')) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); document.body.classList.remove('mopen'); open(); return; }
+    const g = e.target.closest('[data-go]'); if (g && wl.contains(g)) { go(g.dataset.go); return; }
+    if (e.target.closest('[data-wl-x]')) close();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+
 /* forms → same Google Sheet endpoint as the live site */
-const PC_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxKrHTl3pDPZwBhFLbrFvARP-10PgIYSAayVOHdaK-twtHeCE047bX54yzx-e024g/exec';
 $$('form.form').forEach(f => {
   const q = new URLSearchParams(location.search), sel = $('select[name=role]', f);
   if (sel && q.get('topic') === 'demo') sel.value = 'An academy, team or coach interested in KRU';
   if (sel && q.get('topic') === 'join') sel.value = "I'd like to join the team";
-  if (sel && q.get('topic') === 'community') sel.value = "I'd like to join The Inner Game";
-  if (sel && q.get('topic') === 'expert') sel.value = 'An expert or practitioner';
+  if (sel && q.get('topic') === 'story') sel.value = "I'd like to share my story";
   const msg = $('textarea[name=message]', f); try { const a = sessionStorage.getItem('kru_ask'); if (msg && a) { msg.value = a; sessionStorage.removeItem('kru_ask'); } } catch (x) {}
   f.addEventListener('submit', e => {
     e.preventDefault();
@@ -280,10 +402,152 @@ $$('[data-a4]').forEach(box => {
 const blg = $('.bl-g');
 if (blg) {
   const cards = $$('.ba', blg), sp = $('[data-bl=sport]'), n = $('[data-bl=n]');
-  sp.addEventListener('change', () => {
+  if (sp) sp.addEventListener('change', () => {
     let shown = 0;
     cards.forEach(c => { const ok = !sp.value || c.dataset.s === sp.value; c.hidden = !ok; if (ok) shown++; });
     if (n) n.textContent = shown;
   });
 }
 })();
+
+/* KRU pages, phones: Neko-style bottom bar with the waitlist button (header button hidden there) */
+(() => {
+  const src = document.querySelector('.kru .k-act .btn-d');
+  if (!src || /\/waitlist/.test(location.pathname)) return;
+  const hi = document.documentElement.lang === 'hi';
+  const bar = document.createElement('div');
+  bar.className = 'kbar';
+  bar.innerHTML = `<div class="kbar-in"><div class="kbar-t"><b>KRU by PlayCortex</b><span>${hi ? 'जल्दी शुरुआत पाएँ' : 'Get early access'}</span></div><a class="btn btn-d" href="${src.getAttribute('href')}">${src.textContent}</a></div>`;
+  document.body.appendChild(bar);
+  document.body.classList.add('has-kbar');
+  const ft = document.querySelector('footer');
+  const upd = () => {
+    const nearFt = ft && ft.getBoundingClientRect().top < innerHeight - 40;
+    bar.classList.toggle('on', scrollY > 240 && !nearFt);
+  };
+  addEventListener('scroll', upd, { passive: true }); upd();
+})();
+
+/* homepage hero: starts lined up with the page edges, opens to full width as you scroll */
+(() => {
+  const hg = document.querySelector('[data-grow]'); if (!hg) return;
+  const ref = document.querySelector('.stmt .w') || document.querySelector('.w');
+  const upd = () => {
+    const cs = getComputedStyle(ref);
+    const side = Math.max(0, ref.getBoundingClientRect().left + parseFloat(cs.paddingLeft));
+    const top = hg.getBoundingClientRect().top + scrollY;
+    const span = Math.max(1, top - 76);
+    const t = Math.min(1, Math.max(0, scrollY / span));
+    const k = Math.pow(1 - t, 1.15);
+    hg.style.setProperty('--hx-s', (side * k).toFixed(1) + 'px');
+    hg.style.setProperty('--hx-r', (4 * k).toFixed(2) + 'px');
+  };
+  addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
+})();
+
+/* KRU beige panel carousel (01 / 04) */
+document.querySelectorAll('[data-kp]').forEach(kp => {
+  const ims = kp.querySelectorAll('.kp-i'), ss = kp.querySelectorAll('.kp-s'), n = kp.querySelector('[data-kp-n]');
+  let i = 0; const go = d => { i = (i + d + ss.length) % ss.length;
+    ims.forEach((e, k) => e.classList.toggle('on', k === i)); ss.forEach((e, k) => e.classList.toggle('on', k === i));
+    if (n) n.textContent = String(i + 1).padStart(2, '0'); };
+  kp.querySelector('[data-kp-p]')?.addEventListener('click', () => go(-1));
+  kp.querySelector('[data-kp-x]')?.addEventListener('click', () => go(1));
+});
+/* KRU reserve flow: WhatsApp number + "Reserve your spot" inline, then a waitlist ticket pop-up */
+(() => {
+  const $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+  const COUNT = 587;
+  const HI = document.documentElement.lang === 'hi';
+  const fmt = n => n.toLocaleString('en-IN');
+  const t = HI ? { ph: 'आपका WhatsApp नंबर', go: 'अपनी जगह पक्की करें', n: fmt(COUNT) + ' लोग पहले से वेटलिस्ट पर हैं', view: 'अपना टिकट देखें', you: n => 'लाइन में आपका नंबर: ' + fmt(n), more: 'और जानें',
+      res: fmt(COUNT) + ' लोगों ने जगह पक्की की', h: 'आप वेटलिस्ट पर हैं।<br>यह रहा आपका टिकट।', tk: 'वेटलिस्ट टिकट', line: 'लाइन में आपका नंबर',
+      r1: 'WhatsApp', r2: 'कहाँ मिलेगा', r2v: 'WhatsApp और iMessage', r3: 'कीमत', r3v: 'मुफ़्त', st: 'जगह पक्की', back: 'वापस', bad: 'सही WhatsApp नंबर डालें' }
+    : { ph: 'Your WhatsApp number', go: 'Reserve your spot', n: fmt(COUNT) + ' people already on the waitlist', view: 'View your ticket', you: n => 'You are number ' + fmt(n) + ' in line', more: 'Learn more',
+      res: fmt(COUNT) + ' reserved', h: 'You are on the waitlist.<br>Here’s your ticket.', tk: 'Waitlist ticket', line: 'in line',
+      r1: 'WhatsApp', r2: 'Coming to', r2v: 'WhatsApp and iMessage', r3: 'Your price', r3v: 'Free', st: 'Reserved', back: 'Back', bad: 'Enter a valid WhatsApp number' };
+  const KEY = 'kru_ticket';
+  const get = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (x) { return null; } };
+  const backI = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>';
+  const tk = document.createElement('div'); tk.className = 'tk'; tk.setAttribute('aria-hidden', 'true');
+  tk.innerHTML = '<div class="tk-in" role="dialog" aria-modal="true" aria-label="' + t.tk + '"><button type="button" class="tk-back" data-tk-x aria-label="' + t.back + '">' + backI + '</button>'
+    + '<p class="tk-res">' + t.res + '</p><h2 class="tk-h">' + t.h + '</h2><div class="tk-fx" aria-hidden="true"></div>'
+    + '<div class="tk-roll"><i class="tk-bar"></i><div class="tk-paper"><img class="tk-logo" src="/assets/kru/kru-wordmark.png" alt="KRU" width="96" height="26"><p class="tk-t">' + t.tk + '</p><p class="tk-u">playcortex.in</p>'
+    + '<div class="tk-num"><b></b><span>' + t.line + '</span></div>'
+    + '<dl class="tk-rows"><div><dt>' + t.r1 + '</dt><dd class="tk-em"></dd></div><div><dt>' + t.r2 + '</dt><dd>' + t.r2v + '</dd></div><div><dt>' + t.r3 + '</dt><dd>' + t.r3v + '</dd></div></dl>'
+    + '<p class="tk-st">' + t.st + '</p></div></div></div>';
+  document.body.appendChild(tk);
+  const fx = $('.tk-fx', tk);
+  fx.innerHTML = Array.from({ length: 28 }, (_, i) => '<i style="left:' + ((i * 37) % 100) + '%;animation-delay:' + ((i * 0.13) % 1.4).toFixed(2) + 's;animation-duration:' + (2.4 + (i % 5) * 0.35).toFixed(2) + 's"></i>').join('');
+  const show = () => {
+    const d = get(); if (!d) return;
+    $('.tk-num b', tk).textContent = fmt(d.n); $('.tk-em', tk).textContent = d.email;
+    tk.classList.remove('on'); void tk.offsetWidth;
+    tk.classList.add('on'); tk.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('wl-lock');
+  };
+  const hide = () => { tk.classList.remove('on'); tk.setAttribute('aria-hidden', 'true'); document.documentElement.classList.remove('wl-lock'); };
+  const viewBtn = () => '<button type="button" class="btn btn-d rsv-v" data-tk-open>' + t.view + '</button>';
+  const paint = el => {
+    const extra = el.dataset.rsvNote ? '<span class="rsv-x">' + el.dataset.rsvNote + '</span>' : '';
+    const more = el.dataset.rsvMore ? '<a class="btn btn-l" href="' + el.dataset.rsvMore + '">' + t.more + '</a>' : '';
+    if ('rsvDirect' in el.dataset) {
+      el.innerHTML = get() ? '<div class="rsv-b">' + viewBtn() + '</div><p class="rsv-n">' + t.you(get().n) + '</p>'
+        : '<form class="rsv-f" novalidate><input type="tel" name="email" inputmode="tel" placeholder="' + t.ph + '" autocomplete="tel" aria-label="WhatsApp number" required><button type="submit">' + t.go + '</button></form>';
+      return;
+    }
+    el.innerHTML = (get() ? '<div class="rsv-b">' + viewBtn() + more + '</div>'
+      : '<div class="rsv-b"><button type="button" class="btn btn-d" data-rsv-open>' + t.go + '</button>' + more + '</div>'
+        + '<form class="rsv-f" novalidate hidden><button type="button" class="rsv-c" data-rsv-cancel aria-label="' + t.back + '">×</button><input type="tel" name="email" inputmode="tel" placeholder="' + t.ph + '" autocomplete="tel" aria-label="WhatsApp number" required><button type="submit">' + t.go + '</button></form>')
+      + (get() ? '<p class="rsv-n">' + t.you(get().n) + '</p>' : 'rsvNocount' in el.dataset ? '' : '<p class="rsv-n">' + t.n + '</p>') + extra;
+  };
+  const all = () => $$('[data-rsv]').forEach(paint);
+  const topLink = () => { const a = $('.abar-in a'); if (a && get()) { a.textContent = t.view; a.setAttribute('data-tk-open', ''); } };
+  /* narrow screens: bottom bar instead of the top bar */
+  const bb = document.createElement('div'); bb.className = 'bbar';
+  const bbPaint = () => {
+    const P = HI ? '/hi' : '';
+    bb.innerHTML = '<div class="bbar-t"><b>KRU by PlayCortex</b><span>' + (HI ? 'जल्द आ रहा है' : 'Coming soon') + '</span></div>'
+      + (get() ? '<button type="button" class="btn btn-d" data-tk-open>' + t.view + '</button>'
+               : '<a class="btn btn-d" href="' + P + '/waitlist">' + (HI ? 'वेटलिस्ट से जुड़ें' : 'Join the waitlist') + '</a>');
+  };
+  if (!/\/waitlist/.test(location.pathname)) {
+    bbPaint(); document.body.appendChild(bb);
+    const onS = () => bb.classList.toggle('on', scrollY > 160);
+    addEventListener('scroll', onS, { passive: true }); onS();
+  }
+  all(); topLink();
+  document.addEventListener('submit', e => {
+    const f = e.target.closest('.rsv-f'); if (!f) return;
+    e.preventDefault();
+    const em = f.email.value.trim();
+    if (em.replace(/\D/g, '').length < 10) { f.classList.add('bad'); f.email.value = ''; f.email.placeholder = t.bad; f.email.focus(); return; }
+    const d = { n: COUNT + 1, email: em };
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (x) {}
+    const row = { role: '', name: '', number: em, topic: 'KRU reservation', page: location.hostname + location.pathname };
+    try { fetch(window.PC_SHEET_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(row) }).catch(() => {}); } catch (x) {}
+    all(); topLink(); if (bb.isConnected) bbPaint(); show();
+  });
+  document.addEventListener('input', e => { const f = e.target.closest('.rsv-f'); if (f) f.classList.remove('bad'); });
+  document.addEventListener('click', e => {
+    const o = e.target.closest('[data-rsv-open]');
+    const cx = e.target.closest('[data-rsv-cancel]');
+    if (cx) { const w = cx.closest('[data-rsv]'); $('.rsv-f', w).hidden = true; $('.rsv-b', w).hidden = false; return; }
+    if (o) { const w = o.closest('[data-rsv]'); $('.rsv-b', w).hidden = true; const f = $('.rsv-f', w); f.hidden = false; $('input', f).focus(); return; }
+    if (e.target.closest('[data-tk-open]')) { e.preventDefault(); e.stopImmediatePropagation(); show(); return; }
+    if (e.target.closest('[data-tk-x]') || e.target === tk) hide();
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  /* tuning-in tiles: count up when they scroll into view */
+  $$('[data-tiles]').forEach(el => {
+    const end = +el.dataset.tiles, L = String(end).length;
+    const draw = v => { el.innerHTML = String(v).padStart(L, '0').split('').map(c => '<span>' + c + '</span>').join(''); };
+    draw(end);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    draw(0);
+    const run = () => { const t0 = performance.now(), D = 1800;
+      const step = now => { const k = Math.min(1, (now - t0) / D); draw(Math.round(end * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step); };
+    const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); run(); } }, { threshold: .6 }); io.observe(el);
+  });
+})();
+
