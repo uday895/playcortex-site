@@ -133,7 +133,7 @@ $$('form.form').forEach(f => {
   const msg = $('textarea[name=message]', f); try { const a = sessionStorage.getItem('kru_ask'); if (msg && a) { msg.value = a; sessionStorage.removeItem('kru_ask'); } } catch (x) {}
   f.addEventListener('submit', e => {
     e.preventDefault();
-    const bad = $$('[required]', f).find(x => !x.value.trim() || (x.type === 'email' && !/^\S+@\S+\.\S+$/.test(x.value)));
+    const bad = $$('[required]', f).find(x => !x.value.trim() || (x.type === 'email' && !/^\S+@\S+\.\S+$/.test(x.value)) || (x.type === 'tel' && x.value.replace(/\D/g, '').length < 10));
     if (bad) { bad.focus(); bad.style.borderColor = '#C2410C'; return; }
     const d = Object.fromEntries(new FormData(f)), subject = f.dataset.subject || 'PlayCortex enquiry';
     const LBL = { sport: 'Sport', org: 'Organisation', city: 'City' };
