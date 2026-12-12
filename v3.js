@@ -170,8 +170,8 @@ const PC_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxKrHTl3pDPZwBhFLb
 (() => {
   const HI = document.documentElement.lang === 'hi', onWL = /\/waitlist/.test(location.pathname), P = HI ? '/hi' : '';
   const t = HI ? { bar: '<b>KRU by PlayCortex</b> जल्द आ रहा है।', join: 'वेटलिस्ट से जुड़ें', back: 'पीछे', close: 'बंद करें',
-      meta: 'जल्द आ रहा है <i>|</i> WhatsApp और iMessage पर',
-      lead: 'खेल में आपका रोज़ का साथी। शरीर, मन और खाने के लिए AI और असली एक्सपर्ट्स, एक ही चैट में।',
+      meta: 'जल्द आ रहा है <i>|</i> अकादमियों और कोचों के ज़रिए',
+      lead: 'खेल में आपका रोज़ का साथी। शरीर, मन और खाने के लिए असली एक्सपर्ट्स और AI, एथलीटों के लिए बना।',
       s2t: 'आपके बारे में', s2h: 'आप कौन हैं?', s2p: 'वह चुनें जो आपके बारे में सबसे सही हो।',
       roles: [['An athlete', 'एथलीट', 'मैं खुद खेलता/खेलती हूँ', 'trophy'], ['A parent or guardian', 'पेरेंट या अभिभावक', 'मेरा बच्चा खेलता है', 'calm'], ['A coach', 'कोच', 'मैं एथलीटों को ट्रेन करता/करती हूँ', 'checklist'], ['An academy or team', 'अकादमी या टीम', 'हमारे पास कई एथलीट हैं', 'podium']],
       s3t: 'संपर्क जानकारी', s3h: 'अपनी जानकारी दें', s3p: 'आपकी बारी आने पर हम आपसे संपर्क करेंगे।',
@@ -180,8 +180,8 @@ const PC_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxKrHTl3pDPZwBhFLb
       legal: 'आगे बढ़कर आप हमारी <a href="' + P + '/privacy">प्राइवेसी पॉलिसी</a> और <a href="' + P + '/terms">शर्तों</a> से सहमत होते हैं। अगर आपकी उम्र 18 से कम है, तो माता-पिता या अभिभावक की सहमति ज़रूरी है।',
       go: 'आगे बढ़ें', ok: 'आप लिस्ट में हैं।', okp: 'हम छोटे ग्रुप्स में जोड़ते हैं, और आपकी बारी आने पर WhatsApp या ईमेल पर संपर्क करेंगे।', done: 'हो गया' }
     : { bar: '<b>KRU by PlayCortex</b> is coming soon.', join: 'Join the waitlist', back: 'Back', close: 'Close',
-      meta: 'Coming soon <i>|</i> WhatsApp and iMessage',
-      lead: 'Your everyday companion for sport. AI and real experts for body, mind and nutrition, in one chat.',
+      meta: 'Coming soon <i>|</i> Through academies and coaches',
+      lead: 'Your everyday companion for sport. Real experts and AI for body, mind and nutrition, built for athletes.',
       s2t: 'About you', s2h: 'Who are you?', s2p: 'Pick the one that fits you best.',
       roles: [['An athlete', 'An athlete', 'I play the sport myself', 'trophy'], ['A parent or guardian', 'A parent or guardian', 'My child plays a sport', 'calm'], ['A coach', 'A coach', 'I train athletes', 'checklist'], ['An academy or team', 'An academy or team', 'We have many athletes', 'podium']],
       s3t: 'Contact details', s3h: 'Add your contact details', s3p: 'We will contact you when it is your turn.',
@@ -462,10 +462,10 @@ document.querySelectorAll('[data-kp]').forEach(kp => {
   const fmt = n => n.toLocaleString('en-IN');
   const t = HI ? { ph: 'आपका WhatsApp नंबर', go: 'अपनी जगह पक्की करें', n: fmt(COUNT) + ' लोग पहले से वेटलिस्ट पर हैं', view: 'अपना टिकट देखें', you: n => 'लाइन में आपका नंबर: ' + fmt(n), more: 'और जानें',
       res: fmt(COUNT) + ' लोगों ने जगह पक्की की', h: 'आप वेटलिस्ट पर हैं।<br>यह रहा आपका टिकट।', tk: 'वेटलिस्ट टिकट', line: 'लाइन में आपका नंबर',
-      r1: 'WhatsApp', r2: 'कहाँ मिलेगा', r2v: 'WhatsApp और iMessage', r3: 'कीमत', r3v: 'मुफ़्त', st: 'जगह पक्की', back: 'वापस', bad: 'सही WhatsApp नंबर डालें' }
+      r1: 'WhatsApp', r2: 'कैसे मिलेगा', r2v: 'आपकी अकादमी या कोच के ज़रिए', r3: 'कीमत', r3v: 'मुफ़्त', st: 'जगह पक्की', back: 'वापस', bad: 'सही WhatsApp नंबर डालें' }
     : { ph: 'Your WhatsApp number', go: 'Reserve your spot', n: fmt(COUNT) + ' people already on the waitlist', view: 'View your ticket', you: n => 'You are number ' + fmt(n) + ' in line', more: 'Learn more',
       res: fmt(COUNT) + ' reserved', h: 'You are on the waitlist.<br>Here’s your ticket.', tk: 'Waitlist ticket', line: 'in line',
-      r1: 'WhatsApp', r2: 'Coming to', r2v: 'WhatsApp and iMessage', r3: 'Your price', r3v: 'Free', st: 'Reserved', back: 'Back', bad: 'Enter a valid WhatsApp number' };
+      r1: 'WhatsApp', r2: 'How you get it', r2v: 'Through your academy or coach', r3: 'Your price', r3v: 'Free', st: 'Reserved', back: 'Back', bad: 'Enter a valid WhatsApp number' };
   const KEY = 'kru_ticket';
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (x) { return null; } };
   const backI = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>';
