@@ -457,7 +457,7 @@ document.querySelectorAll('[data-kp]').forEach(kp => {
 /* KRU reserve flow: WhatsApp number + "Reserve your spot" inline, then a waitlist ticket pop-up */
 (() => {
   const $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
-  const COUNT = 587;
+  const COUNT = 1028;
   const HI = document.documentElement.lang === 'hi';
   const fmt = n => n.toLocaleString('en-IN');
   const t = HI ? { ph: 'आपका WhatsApp नंबर', go: 'अपनी जगह पक्की करें', n: fmt(COUNT) + ' लोग पहले से वेटलिस्ट पर हैं', view: 'अपना टिकट देखें', you: n => 'लाइन में आपका नंबर: ' + fmt(n), more: 'और जानें',
