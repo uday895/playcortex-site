@@ -454,7 +454,7 @@ document.querySelectorAll('[data-kp]').forEach(kp => {
   kp.querySelector('[data-kp-p]')?.addEventListener('click', () => go(-1));
   kp.querySelector('[data-kp-x]')?.addEventListener('click', () => go(1));
 });
-/* KRU reserve flow: WhatsApp number + "Reserve your spot" inline, then a waitlist ticket pop-up */
+/* KRU reserve flow: "Reserve your spot" inline (WhatsApp number, name, sport), then a waitlist ticket pop-up */
 (() => {
   const $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
   const COUNT = 1028;
@@ -462,10 +462,14 @@ document.querySelectorAll('[data-kp]').forEach(kp => {
   const fmt = n => n.toLocaleString('en-IN');
   const t = HI ? { ph: 'आपका WhatsApp नंबर', go: 'अपनी जगह पक्की करें', n: fmt(COUNT) + ' लोग पहले से वेटलिस्ट पर हैं', view: 'अपना टिकट देखें', you: n => 'लाइन में आपका नंबर: ' + fmt(n), more: 'और जानें',
       res: fmt(COUNT) + ' लोगों ने जगह पक्की की', h: 'आप वेटलिस्ट पर हैं।<br>यह रहा आपका टिकट।', tk: 'वेटलिस्ट टिकट', line: 'लाइन में आपका नंबर',
-      r1: 'WhatsApp', r2: 'कैसे मिलेगा', r2v: 'आपकी अकादमी या कोच के ज़रिए', r3: 'कीमत', r3v: 'मुफ़्त', st: 'जगह पक्की', back: 'वापस', bad: 'सही WhatsApp नंबर डालें' }
+      r1: 'WhatsApp', r2: 'कैसे मिलेगा', r2v: 'आपकी अकादमी या कोच के ज़रिए', r3: 'कीमत', r3v: 'मुफ़्त', st: 'जगह पक्की', back: 'वापस', bad: 'सही WhatsApp नंबर डालें',
+      ph2: 'आपका नाम', ph3: 'आपका खेल', next: 'आगे', fin: 'मेरा टिकट लें', bad2: 'अपना नाम लिखें', bad3: 'अपना खेल लिखें', r0: 'नाम', r4: 'खेल',
+      sports: ['क्रिकेट', 'फ़ुटबॉल', 'बैडमिंटन', 'टेनिस', 'पैडल', 'एथलेटिक्स', 'हॉकी', 'कबड्डी', 'बास्केटबॉल', 'तैराकी', 'कुश्ती', 'बॉक्सिंग'] }
     : { ph: 'Your WhatsApp number', go: 'Reserve your spot', n: fmt(COUNT) + ' people already on the waitlist', view: 'View your ticket', you: n => 'You are number ' + fmt(n) + ' in line', more: 'Learn more',
       res: fmt(COUNT) + ' reserved', h: 'You are on the waitlist.<br>Here’s your ticket.', tk: 'Waitlist ticket', line: 'in line',
-      r1: 'WhatsApp', r2: 'How you get it', r2v: 'Through your academy or coach', r3: 'Your price', r3v: 'Free', st: 'Reserved', back: 'Back', bad: 'Enter a valid WhatsApp number' };
+      r1: 'WhatsApp', r2: 'How you get it', r2v: 'Through your academy or coach', r3: 'Your price', r3v: 'Free', st: 'Reserved', back: 'Back', bad: 'Enter a valid WhatsApp number',
+      ph2: 'Your name', ph3: 'Your sport', next: 'Next', fin: 'Get my ticket', bad2: 'Enter your name', bad3: 'Enter your sport', r0: 'Name', r4: 'Sport',
+      sports: ['Cricket', 'Football', 'Badminton', 'Tennis', 'Padel', 'Athletics', 'Hockey', 'Kabaddi', 'Basketball', 'Swimming', 'Wrestling', 'Boxing'] };
   const KEY = 'kru_ticket';
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (x) { return null; } };
   const backI = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>';
@@ -474,14 +478,17 @@ document.querySelectorAll('[data-kp]').forEach(kp => {
     + '<p class="tk-res">' + t.res + '</p><h2 class="tk-h">' + t.h + '</h2><div class="tk-fx" aria-hidden="true"></div>'
     + '<div class="tk-roll"><i class="tk-bar"></i><div class="tk-paper"><img class="tk-logo" src="/assets/kru/kru-wordmark.png" alt="KRU" width="96" height="26"><p class="tk-t">' + t.tk + '</p><p class="tk-u">playcortex.in</p>'
     + '<div class="tk-num"><b></b><span>' + t.line + '</span></div>'
-    + '<dl class="tk-rows"><div><dt>' + t.r1 + '</dt><dd class="tk-em"></dd></div><div><dt>' + t.r2 + '</dt><dd>' + t.r2v + '</dd></div><div><dt>' + t.r3 + '</dt><dd>' + t.r3v + '</dd></div></dl>'
+    + '<dl class="tk-rows"><div><dt>' + t.r0 + '</dt><dd class="tk-nm"></dd></div><div><dt>' + t.r4 + '</dt><dd class="tk-sp"></dd></div><div><dt>' + t.r1 + '</dt><dd class="tk-em"></dd></div><div><dt>' + t.r2 + '</dt><dd>' + t.r2v + '</dd></div><div><dt>' + t.r3 + '</dt><dd>' + t.r3v + '</dd></div></dl>'
     + '<p class="tk-st">' + t.st + '</p></div></div></div>';
   document.body.appendChild(tk);
+  const dl = document.createElement('datalist'); dl.id = 'rsv-sports'; dl.innerHTML = t.sports.map(x => '<option value="' + x + '">').join(''); document.body.appendChild(dl);
   const fx = $('.tk-fx', tk);
   fx.innerHTML = Array.from({ length: 28 }, (_, i) => '<i style="left:' + ((i * 37) % 100) + '%;animation-delay:' + ((i * 0.13) % 1.4).toFixed(2) + 's;animation-duration:' + (2.4 + (i % 5) * 0.35).toFixed(2) + 's"></i>').join('');
   const show = () => {
     const d = get(); if (!d) return;
     $('.tk-num b', tk).textContent = fmt(d.n); $('.tk-em', tk).textContent = d.email;
+    $('.tk-nm', tk).textContent = d.name || '';  $('.tk-sp', tk).textContent = d.sport || '';
+    $$('.tk-nm, .tk-sp', tk).forEach(x => { x.parentNode.hidden = !x.textContent; });
     tk.classList.remove('on'); void tk.offsetWidth;
     tk.classList.add('on'); tk.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('wl-lock');
   };
@@ -516,14 +523,26 @@ document.querySelectorAll('[data-kp]').forEach(kp => {
     addEventListener('scroll', onS, { passive: true }); onS();
   }
   all(); topLink();
+  /* three steps in the same inline form: WhatsApp number, then name, then sport */
+  const setStep = (f, n) => {
+    const i = f.email, b = $('[type=submit]', f);
+    f.dataset.step = n; f.classList.remove('bad'); i.value = '';
+    if (n === 2) { i.type = 'text'; i.inputMode = 'text'; i.autocomplete = 'name'; i.placeholder = t.ph2; i.setAttribute('aria-label', t.ph2); i.removeAttribute('list'); b.textContent = t.next; }
+    if (n === 3) { i.type = 'text'; i.inputMode = 'text'; i.autocomplete = 'off'; i.placeholder = t.ph3; i.setAttribute('aria-label', t.ph3); i.setAttribute('list', 'rsv-sports'); b.textContent = t.fin; }
+    i.focus();
+  };
+  const bad = (f, msg) => { f.classList.add('bad'); f.email.value = ''; f.email.placeholder = msg; f.email.focus(); };
   document.addEventListener('submit', e => {
     const f = e.target.closest('.rsv-f'); if (!f) return;
     e.preventDefault();
-    const em = f.email.value.trim();
-    if (em.replace(/\D/g, '').length < 10) { f.classList.add('bad'); f.email.value = ''; f.email.placeholder = t.bad; f.email.focus(); return; }
-    const d = { n: COUNT + 1, email: em };
+    const v = f.email.value.trim(), step = +(f.dataset.step || 1);
+    f._d = f._d || {};
+    if (step === 1) { if (v.replace(/\D/g, '').length < 10) return bad(f, t.bad); f._d.phone = v; return setStep(f, 2); }
+    if (step === 2) { if (v.length < 2) return bad(f, t.bad2); f._d.name = v.slice(0, 80); return setStep(f, 3); }
+    if (v.length < 2) return bad(f, t.bad3);
+    const d = { n: COUNT + 1, email: f._d.phone, name: f._d.name, sport: v.slice(0, 60) };
     try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (x) {}
-    const row = { role: '', name: '', number: "'" + em, topic: 'KRU reservation', page: location.hostname + location.pathname };
+    const row = { role: '', name: d.name, number: "'" + d.email, topic: 'KRU reservation · Sport: ' + d.sport, page: location.hostname + location.pathname };
     try { fetch(window.PC_SHEET_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(row) }).catch(() => {}); } catch (x) {}
     all(); topLink(); if (bb.isConnected) bbPaint(); show();
   });
@@ -531,7 +550,7 @@ document.querySelectorAll('[data-kp]').forEach(kp => {
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-rsv-open]');
     const cx = e.target.closest('[data-rsv-cancel]');
-    if (cx) { const w = cx.closest('[data-rsv]'); $('.rsv-f', w).hidden = true; $('.rsv-b', w).hidden = false; return; }
+    if (cx) { const w = cx.closest('[data-rsv]'); paint(w); return; }
     if (o) { const w = o.closest('[data-rsv]'); $('.rsv-b', w).hidden = true; const f = $('.rsv-f', w); f.hidden = false; $('input', f).focus(); return; }
     if (e.target.closest('[data-tk-open]')) { e.preventDefault(); e.stopImmediatePropagation(); show(); return; }
     if (e.target.closest('[data-tk-x]') || e.target === tk) hide();
