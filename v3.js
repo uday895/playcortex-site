@@ -94,7 +94,7 @@ if (rb) $$('[data-rf]').forEach(b => b.addEventListener('click', () => { $$('[da
   f.addEventListener('submit', e => {
     e.preventDefault(); if (!valid()) return;
     const d = Object.fromEntries(new FormData(f));
-    const row = { role: d.role, name: d.name.slice(0, 80), number: '+91 ' + d.phone, topic: ['Report access', d.email].join(' · '), page: location.hostname + location.pathname };
+    const row = { role: d.role, name: d.name.slice(0, 80), number: "'+91 " + d.phone, topic: [d.email, 'Report access'].join(' · '), page: location.hostname + location.pathname };
     try { fetch(PC_SHEET_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(row) }).catch(() => {}); } catch (x) {}
     try { localStorage.setItem(KEY, '1'); } catch (x) {}
     step(true);
@@ -231,8 +231,8 @@ const PC_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxKrHTl3pDPZwBhFLb
   f.addEventListener('submit', e => {
     e.preventDefault(); if (!valid()) return;
     const d = Object.fromEntries(new FormData(f));
-    const row = { role: role, name: [d.first, d.last].filter(Boolean).join(' ').slice(0, 80), number: '+91 ' + d.phone,
-      topic: ['PlayCortex waitlist', d.email, d.sport && 'Sport: ' + d.sport, d.city && 'City: ' + d.city, d.heard && 'Heard via: ' + d.heard].filter(Boolean).join(' · '),
+    const row = { role: role, name: [d.first, d.last].filter(Boolean).join(' ').slice(0, 80), number: "'+91 " + d.phone,
+      topic: [d.email, 'PlayCortex waitlist', d.sport && 'Sport: ' + d.sport, d.city && 'City: ' + d.city, d.heard && 'Heard via: ' + d.heard].filter(Boolean).join(' · '),
       page: location.hostname + location.pathname };
     try { fetch(PC_SHEET_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(row) }).catch(() => {}); } catch (x) {}
     f.reset(); sub.disabled = true; go(4);
@@ -260,7 +260,7 @@ $$('form.form').forEach(f => {
     const d = Object.fromEntries(new FormData(f)), subject = f.dataset.subject || 'PlayCortex enquiry';
     const LBL = { sport: 'Sport', org: 'Organisation', city: 'City' };
     // same columns the live site writes: role, name, number, topic, page
-    const row = { role: d.role || subject, name: (d.name || '').slice(0, 80), number: d.phone || '', topic: [subject, d.email || '', ...Object.keys(LBL).filter(k => d[k]).map(k => LBL[k] + ': ' + d[k]), d.message || ''].filter(Boolean).join(' · '), page: location.hostname + location.pathname };
+    const row = { role: d.role || subject, name: (d.name || '').slice(0, 80), number: d.phone ? "'" + d.phone : '', topic: [d.email || '', subject, ...Object.keys(LBL).filter(k => d[k]).map(k => LBL[k] + ': ' + d[k]), d.message || ''].filter(Boolean).join(' · '), page: location.hostname + location.pathname };
     try { fetch(PC_SHEET_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(row) }).catch(() => {}); } catch (x) {}
     f.classList.add('done'); f.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -523,7 +523,7 @@ document.querySelectorAll('[data-kp]').forEach(kp => {
     if (em.replace(/\D/g, '').length < 10) { f.classList.add('bad'); f.email.value = ''; f.email.placeholder = t.bad; f.email.focus(); return; }
     const d = { n: COUNT + 1, email: em };
     try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (x) {}
-    const row = { role: '', name: '', number: em, topic: 'KRU reservation', page: location.hostname + location.pathname };
+    const row = { role: '', name: '', number: "'" + em, topic: 'KRU reservation', page: location.hostname + location.pathname };
     try { fetch(window.PC_SHEET_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(row) }).catch(() => {}); } catch (x) {}
     all(); topLink(); if (bb.isConnected) bbPaint(); show();
   });
